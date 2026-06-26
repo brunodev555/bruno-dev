@@ -1,0 +1,742 @@
+ <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGE Quantum - Enterprise Resource Planning</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #334155;
+            --purple: #8b5cf6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: #f8fafc; color: var(--text-main); }
+
+        /* --- TELA DE LOGIN ULTRA --- */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at top right, var(--bg-secondary), var(--bg-primary));
+            display: flex; justify-content: center; align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: white; padding: 3rem; border-radius: 16px; width: 100%; max-width: 440px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+        }
+        .login-box h2 { color: var(--bg-primary); font-size: 2rem; font-weight: 800; margin-bottom: 0.3rem; }
+        .login-box p { color: #64748b; font-size: 0.9rem; margin-bottom: 2rem; }
+        .input-group { margin-bottom: 1.2rem; text-align: left; }
+        .input-group label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 700; color: #475569; }
+        .input-group input { width: 100%; padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; outline: none; transition: 0.2s; }
+        .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(59,130,246,0.15); }
+        .btn-login { width: 100%; padding: 0.9rem; background-color: var(--accent); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 1rem; }
+        .btn-login:hover { background-color: #2563eb; }
+        .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 1rem; display: none; font-weight: 600; }
+
+        /* --- ARQUITETURA DASHBOARD --- */
+        #main-dashboard { display: none; }
+        header { background-color: var(--bg-primary); color: white; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--accent); }
+        .logo-area h1 { font-size: 1.4rem; font-weight: 900; letter-spacing: -0.5px; }
+        .logo-area span { font-size: 0.75rem; color: #38bdf8; font-weight: 700; letter-spacing: 1px; }
+
+        .container { max-width: 1600px; margin: 2rem auto; padding: 0 1.5rem; }
+
+        /* KPI Cards Grid */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .metric-card { background: white; padding: 1.6rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-left: 5px solid #cbd5e1; position: relative; transition: 0.2s; }
+        .metric-card:hover { transform: translateY(-2px); }
+        .metric-card.green { border-left-color: var(--success); }
+        .metric-card.blue { border-left-color: var(--accent); }
+        .metric-card.amber { border-left-color: var(--warning); }
+        .metric-card.red { border-left-color: var(--danger); }
+        .metric-title { font-size: 0.8rem; color: #64748b; text-transform: uppercase; font-weight: 700; }
+        .metric-value { font-size: 1.8rem; font-weight: 800; color: var(--bg-primary); margin-top: 0.5rem; }
+        .edit-metric-btn { position: absolute; top: 10px; right: 10px; background: #f1f5f9; border: none; font-size: 0.7rem; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+
+        /* Navegação por Abas */
+        .tabs-nav { display: flex; gap: 0.4rem; margin-bottom: -1px; border-bottom: 2px solid #e2e8f0; position: relative; z-index: 2; }
+        .tab-button { padding: 0.8rem 1.5rem; background: #e2e8f0; border: none; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: 700; color: #64748b; transition: 0.2s; }
+        .tab-button.active { background: white; color: var(--accent); border: 2px solid #e2e8f0; border-bottom-color: white; }
+
+        .tab-content { display: none; background: white; padding: 2rem; border-radius: 0 12px 12px 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 2px solid #e2e8f0; margin-bottom: 3rem; }
+        .tab-content.active { display: block; }
+
+        /* Motores de Formulários */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: flex-end; margin-bottom: 2rem; background: #f8fafc; padding: 1.5rem; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .form-grid-payroll { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        .form-group label { font-size: 0.8rem; font-weight: 700; color: #475569; }
+        .form-group input, .form-group select { padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; background: white; font-size: 0.95rem; }
+
+        /* Controles Operacionais */
+        .controls-row { background: #f1f5f9; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+        .search-box { flex: 1; min-width: 280px; padding: 0.7rem 1rem; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; }
+        
+        .btn { padding: 0.7rem 1.3rem; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-secondary { background: #64748b; color: white; }
+        .btn-purple { background: var(--purple); color: white; }
+        .btn:hover { filter: brightness(0.9); }
+
+        /* Data Tables */
+        .table-container { overflow-x: auto; width: 100%; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem; }
+        th, td { padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+        tr:hover { background-color: #f8fafc; }
+
+        /* Badges Complexos */
+        .badge { padding: 0.4rem 0.8rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; display: inline-block; }
+        .badge-ok { background-color: #dcfce7; color: #15803d; }
+        .badge-low { background-color: #fef3c7; color: #b45309; }
+        .badge-empty { background-color: #fee2e2; color: #b91c1c; }
+        .badge-purple { background-color: #f3e8ff; color: #6b21a8; }
+
+        /* Data Intel Progress */
+        .progress-wrapper { display: flex; align-items: center; gap: 0.5rem; }
+        .progress-bar-bg { background-color: #e2e8f0; border-radius: 6px; width: 100px; height: 10px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; transition: width 0.4s ease; }
+
+        /* Classes de Controle de Contexto Funcional */
+        .hidden-context { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>Quantum ERP</h2>
+            <p>Unified Supply Chain & Finance Intelligence</p>
+            
+            <div class="input-group">
+                <label>ID Autenticador Corporativo</label>
+                <input type="text" id="username" placeholder="Usuário">
+            </div>
+            <div class="input-group">
+                <label>Token / Chave Criptográfica</label>
+                <input type="password" id="password" placeholder="Senha">
+            </div>
+            
+            <button type="button" class="btn-login" onclick="validarLogin()">Autenticar no Gateway</button>
+            <p class="error-msg" id="error-msg">Falha na Verificação de Segurança. Credenciais inválidas.</p>
+        </div>
+    </div>
+
+    <div id="main-dashboard">
+        <header>
+            <div class="logo-area">
+                <h1>QUANTUM // SUPPLY CHAIN MATRIX</h1>
+                <span id="user-role-display">CORE SYSTEM INITIALIZING...</span>
+            </div>
+            <div>
+                Sessão Ativa: <strong id="username-display">OPERATOR</strong> | <a href="#" onclick="location.reload()" style="color: var(--danger); text-decoration: none; font-weight: bold; margin-left: 15px;">Terminar Sessão</a>
+            </div>
+        </header>
+
+        <div class="container">
+            
+            <div class="metrics-grid">
+                <div class="metric-card green">
+                    <button class="edit-metric-btn gerente-item" onclick="editarDadoFinanceiro('lucro')">Ajustar</button>
+                    <div class="metric-title">Margem de Lucro Projetada</div>
+                    <div class="metric-value" id="val-lucro">R$ 0,00</div>
+                </div>
+                <div class="metric-card blue">
+                    <button class="edit-metric-btn gerente-item" onclick="editarDadoFinanceiro('verba')">Ajustar</button>
+                    <div class="metric-title">Fluxo de Caixa / Verba Central</div>
+                    <div class="metric-value" id="val-verba">R$ 0,00</div>
+                </div>
+                <div class="metric-card amber">
+                    <div class="metric-title">Break-Even (Itens em Alerta)</div>
+                    <div class="metric-value" id="val-alerta">0</div>
+                </div>
+                <div class="metric-card red">
+                    <div class="metric-title">Rupturas Críticas de Linha</div>
+                    <div class="metric-value" id="val-ruptura">0</div>
+                </div>
+            </div>
+
+            <div class="tabs-nav">
+                <button class="tab-button active" onclick="switchTab('tab-estoque')">📦 Global Inventory Matrix</button>
+                <button class="tab-button" onclick="switchTab('tab-historico')">🔄 Log Ledger (Auditoria)</button>
+                <button class="tab-button gerente-item" onclick="switchTab('tab-payroll')">💳 Administração & Holerites</button>
+                <button class="tab-button gerente-item" onclick="switchTab('tab-config')">⚙️ Configurações do Kernel</button>
+            </div>
+
+            <div id="tab-estoque" class="tab-content active">
+                
+                <div id="gerente-form-cadastro" class="gerente-item">
+                    <h3 style="margin-bottom: 1rem; font-size: 1.1rem; font-weight: 800;">⚡ Cadastro de Ativos e Lotes do Fornecedor</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>SKU / ID Interno</label>
+                            <input type="text" id="new-sku" placeholder="Ex: #SKU-9090">
+                        </div>
+                        <div class="form-group">
+                            <label>Descrição Mercadológica</label>
+                            <input type="text" id="new-name" placeholder="Nome técnico do produto">
+                        </div>
+                        <div class="form-group">
+                            <label>Cluster Setorial</label>
+                            <select id="new-cat">
+                                <option value="Mercearia">Mercearia</option>
+                                <option value="Hortifruti">Hortifruti</option>
+                                <option value="Bebidas">Bebidas</option>
+                                <option value="Limpeza">Limpeza</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Fornecedor Credenciado</label>
+                            <input type="text" id="new-forn" placeholder="Razão Social Fornecedor">
+                        </div>
+                        <div class="form-group">
+                            <label>Lote Inicial</label>
+                            <input type="number" id="new-qtd" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Safety Stock (Mínimo)</label>
+                            <input type="number" id="new-min" value="10">
+                        </div>
+                        <button type="button" class="btn btn-success" onclick="cadastrarProduto()">Gravar no Registro</button>
+                    </div>
+                </div>
+
+                <div class="controls-row">
+                    <input type="text" id="search-input" class="search-box" placeholder="Filtro Avançado Multilíngue (SKU, Descrição, Fornecedor)..." onkeyup="filtrarTabela()">
+                    
+                    <select id="category-filter" class="filter-select" onchange="filtrarTabela()">
+                        <option value="">Todos os Clusters</option>
+                        <option value="Mercearia">Mercearia</option>
+                        <option value="Hortifruti">Hortifruti</option>
+                        <option value="Bebidas">Bebidas</option>
+                        <option value="Limpeza">Limpeza</option>
+                    </select>
+
+                    <button type="button" class="btn btn-danger" onclick="filtrarFaltas()">⚠️ Isolamento de Rupturas</button>
+                    <button type="button" class="btn btn-success" onclick="baixarRelatorio()">📥 Exportar Ordem (.TXT)</button>
+                    <button type="button" class="btn btn-primary" onclick="exportarCSV()">📊 Exportar Data Planilha (.CSV)</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>SKU Token</th>
+                                <th>Ativo Técnico</th>
+                                <th>Cluster</th>
+                                <th>Fornecedor Homologado</th>
+                                <th>Estoque Físico</th>
+                                <th>Segurança</th>
+                                <th>Métrica Linear</th>
+                                <th>Status Provedor</th>
+                                <th>Run-out Est. (IA)</th>
+                                <th class="gerente-th-column">Engine Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-historico" class="tab-content">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem; font-weight: 800;">Lançamentos de Cadeia de Suprimentos</h3>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Indexador do Ativo</label>
+                        <select id="mov-produto"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Vetor de Carga</label>
+                        <select id="mov-tipo">
+                            <option value="Entrada">Entrada (+) Reabastecimento</option>
+                            <option value="Saída">Saída (-) Consumo de Demanda</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Volume do Vetor</label>
+                        <input type="number" id="mov-qtd" value="1" min="1">
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="registrarMovimentacao()">Processar Transação</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Transação ID Hash</th>
+                                <th>Timestamp</th>
+                                <th>Ativo Analisado</th>
+                                <th>Vetor</th>
+                                <th>Volume</th>
+                                <th>Auditor Operacional</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-payroll" class="tab-content gerente-item">
+                <h3 style="margin-bottom: 1rem; font-size: 1.2rem; font-weight: 800; color: var(--purple);">💳 Controladoria Central: Processamento de Folha de Pagamento</h3>
+                <p style="margin-bottom: 1.5rem; font-size: 0.9rem; color: #64748b;">Módulo administrativo para liquidação de vencimentos contratuais de colaboradores cadastrados.</p>
+
+                <div class="form-grid form-grid-payroll">
+                    <div class="form-group">
+                        <label>Nome do Colaborador</label>
+                        <input type="text" id="pay-nome" placeholder="Nome Completo">
+                    </div>
+                    <div class="form-group">
+                        <label>Cargo Ocupacional</label>
+                        <input type="text" id="pay-cargo" placeholder="Ex: Operador Logístico">
+                    </div>
+                    <div class="form-group">
+                        <label>Salário Bruto (R$)</label>
+                        <input type="number" id="pay-salario" value="1500" min="0">
+                    </div>
+                    <button type="button" class="btn btn-purple" onclick="cadastrarFuncionario()">Adicionar à Folha</button>
+                </div>
+
+                <h4 style="margin-bottom: 1rem; font-size: 1rem; font-weight: 700;">Quadro Funcional Ativo</h4>
+                <div class="table-container" style="margin-bottom: 2rem;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Colaborador</th>
+                                <th>Cargo</th>
+                                <th>Salário Bruto</th>
+                                <th>Dedução INSS (Est.)</th>
+                                <th>Líquido a Receber</th>
+                                <th>Competência</th>
+                                <th>Status Bancário</th>
+                                <th>Ação Financeira</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payroll-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-config" class="tab-content gerente-item">
+                <h3 style="margin-bottom: 1rem; color: var(--danger); font-weight: 800;">Manutenção e Data Reset do Sistema</h3>
+                <p style="margin-bottom: 1.5rem; font-size: 0.9rem; color: #64748b;">Como mestre, você tem acesso aos triggers diretos de banco de dados do navegador. Cuidado ao acionar as diretrizes abaixo.</p>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="button" class="btn btn-danger" onclick="resetFactoryPadrão()">⚠️ Resetar Para Padrões de Fábrica</button>
+                    <button type="button" class="btn btn-secondary" onclick="limparBancoTotal()">Limpar Banco de Dados (Zerar Tudo)</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Carga Inicial de Lote Seguro Padrão de Fábrica
+        const defaultDataset = [
+            { sku: "#1001", nome: "Arroz Agulhinha 5kg", cat: "Mercearia", fornecedor: "Cerealista Sul Ltda", qtd: 45, min: 20 },
+            { sku: "#1002", nome: "Feijão Carioca 1kg", cat: "Mercearia", fornecedor: "Feijão do Povo Dist.", qtd: 5, min: 15 },
+            { sku: "#1003", nome: "Óleo de Soja 900ml", cat: "Mercearia", fornecedor: "Lovera Alimentos", qtd: 0, min: 30 }
+        ];
+
+        const defaultStaff = [
+            { id: 1, nome: "Carlos Henrique Silva", cargo: "Operador de Almoxarifado", salario: 1850, status: "Pendente" },
+            { id: 2, nome: "Mariana Costa Ramos", cargo: "Compradora Sênior", salario: 3200, status: "Pendente" }
+        ];
+
+        // Inicialização Segura da Memória Local do Navegador (LocalStorage Engine)
+        let produtos = JSON.parse(localStorage.getItem("quantum_db_prod")) || [];
+        let historicoLogs = JSON.parse(localStorage.getItem("quantum_db_hist")) || [];
+        let financeiro = JSON.parse(localStorage.getItem("quantum_db_fin")) || { lucro: "14.850,00", verba: "45000" };
+        let funcionarios = JSON.parse(localStorage.getItem("quantum_db_staff")) || [];
+
+        if (produtos.length === 0) {
+            produtos = [...defaultDataset];
+            localStorage.setItem("quantum_db_prod", JSON.stringify(produtos));
+        }
+        if (funcionarios.length === 0) {
+            funcionarios = [...defaultStaff];
+            localStorage.setItem("quantum_db_staff", JSON.stringify(funcionarios));
+        }
+
+        let currentUser = "";
+        let currentRole = "";
+
+        // Autenticador Estruturado Gatekeeper
+        function validarLogin() {
+            var user = document.getElementById("username").value.trim().toLowerCase();
+            var pass = document.getElementById("password").value.trim();
+            var erro = document.getElementById("error-msg");
+
+            if (user === "admin" && pass === "1234") {
+                liberarAcesso(user, "gerente", "ADMINISTRADOR DO SISTEMA MESTRE");
+            } else if (user === "funcionario" && pass === "compras") {
+                liberarAcesso(user, "funcionario", "OPERADOR LOGÍSTICO DE COMPRAS");
+            } else {
+                erro.style.display = "block";
+            }
+        }
+
+        function liberarAcesso(user, role, roleName) {
+            currentUser = user;
+            currentRole = role;
+
+            document.getElementById("login-screen").style.display = "none";
+            document.getElementById("main-dashboard").style.display = "block";
+
+            document.getElementById("username-display").innerText = user.toUpperCase();
+            document.getElementById("user-role-display").innerText = "SISTEMA OPERANDO EM MODO: " + roleName;
+
+            // Inversão de Controle Visual Baseado em Roles
+            var gerenteElements = document.querySelectorAll(".gerente-item");
+            gerenteElements.forEach(function(el) {
+                if (role === "gerente") el.classList.remove("hidden-context");
+                else el.classList.add("hidden-context");
+            });
+
+            renderizarTabela();
+            renderizarHistoricoLogs();
+            renderizarPayroll();
+            atualizarContadoresKPIs();
+        }
+
+        // Renderização da Matriz de Inventário Core
+        function renderizarTabela() {
+            var tbody = document.getElementById("inventory-rows");
+            var selectMov = document.getElementById("mov-produto");
+            tbody.innerHTML = "";
+            selectMov.innerHTML = "";
+
+            produtos.forEach(function(prod, index) {
+                let pct = (prod.qtd / (prod.min * 2)) * 100;
+                if(pct > 100) pct = 100;
+                if(prod.qtd === 0) pct = 0;
+
+                let badgeClass = "badge-ok", badgeText = "Estoque Seguro";
+                let colorFill = "#10b981";
+
+                if (prod.qtd === 0) {
+                    badgeClass = "badge-empty"; badgeText = "CRÍTICO CRUCIAL"; colorFill = "#ef4444";
+                } else if (prod.qtd <= prod.min) {
+                    badgeClass = "badge-low"; badgeText = "NECESSITA REPOSIÇÃO"; colorFill = "#f59e0b";
+                }
+
+                let runOutDays = "Estável";
+                if(prod.qtd === 0) runOutDays = "IMEDIATO";
+                else if (prod.qtd <= prod.min) runOutDays = Math.floor(prod.qtd * 0.4) + 1 + " dias rest.";
+                else runOutDays = Math.floor(prod.qtd * 1.2) + " dias estim.";
+
+                var tr = document.createElement("tr");
+                tr.className = "inventory-item";
+                
+                let acaoBotao = currentRole === 'gerente' 
+                    ? `<td><button type="button" class="btn-inline" onclick="alterarEstoqueManual(${index})">⚙️ Ajustar Ativo</button></td>` 
+                    : `<td class="hidden-context"></td>`;
+
+                tr.innerHTML = `
+                    <td><span style="font-family: monospace; color:#64748b;">${prod.sku}</span></td>
+                    <td class="prod-name"><strong>${prod.nome}</strong></td>
+                    <td class="prod-cat">${prod.cat}</td>
+                    <td class="prod-forn">${prod.fornecedor}</td>
+                    <td><strong style="color:var(--bg-primary);">${prod.qtd} un</strong></td>
+                    <td>${prod.min} un</td>
+                    <td>
+                        <div class="progress-wrapper">
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" style="width: ${pct}%; background-color: ${colorFill};"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+                    <td><span style="font-size:0.85rem; font-weight:700; color:#475569;">${runOutDays}</span></td>
+                    ${acaoBotao}
+                `;
+                tbody.appendChild(tr);
+
+                var opt = document.createElement("option");
+                opt.value = index;
+                opt.innerText = prod.nome;
+                selectMov.appendChild(opt);
+            });
+
+            var thColumn = document.querySelector(".gerente-th-column");
+            if(thColumn && currentRole === 'gerente') thColumn.classList.remove("hidden-context");
+        }
+
+        // CONTROLADORA DE RECURSOS HUMANOS & PAYROLL ENGINE
+        function renderizarPayroll() {
+            var tbody = document.getElementById("payroll-rows");
+            tbody.innerHTML = "";
+
+            funcionarios.forEach(function(f, index) {
+                // Cálculo estocástico de alíquota simplificada de previdência
+                let inss = f.salario * 0.09;
+                let liquido = f.salario - inss;
+
+                let badgeClass = f.status === "Pago" ? "badge-ok" : "badge-low";
+                let btnAcao = f.status === "Pendente" 
+                    ? `<button type="button" class="btn-inline" onclick="liquidarFolha(${index}, ${liquido})" style="background: #e0e7ff; color: #4338ca; border-color:#c7d2fe;">💸 Transferir</button>`
+                    : `<span style="font-size: 0.8rem; color: #a1a1aa;">Compensado</span>`;
+
+                var tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>${f.nome}</strong></td>
+                    <td>${f.cargo}</td>
+                    <td>R$ ${f.salario.toFixed(2)}</td>
+                    <td style="color: var(--danger);">- R$ ${inss.toFixed(2)}</td>
+                    <td style="color: var(--success); font-weight:bold;">R$ ${liquido.toFixed(2)}</td>
+                    <td>Junho/2026</td>
+                    <td><span class="badge ${badgeClass}">${f.status}</span></td>
+                    <td>${btnAcao}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function cadastrarFuncionario() {
+            let nome = document.getElementById("pay-nome").value.trim();
+            let cargo = document.getElementById("pay-cargo").value.trim();
+            let salario = parseFloat(document.getElementById("pay-salario").value) || 0;
+
+            if(!nome || !cargo || salario <= 0) {
+                alert("Erro nos parâmetros: Preencha todos os campos contratuais.");
+                return;
+            }
+
+            funcionarios.push({ id: funcionarios.length + 1, nome: nome, cargo: cargo, salario: salario, status: "Pendente" });
+            localStorage.setItem("quantum_db_staff", JSON.stringify(funcionarios));
+            
+            document.getElementById("pay-nome").value = "";
+            document.getElementById("pay-cargo").value = "";
+
+            renderizarPayroll();
+        }
+
+        function liquidarFolha(index, valorLiquido) {
+            // Conversor seguro de float de caixa
+            let verbaAtual = parseFloat(financeiro.verba.replace(/\./g, '').replace(',', '.'));
+            
+            if(verbaAtual < valorLiquido) {
+                alert("Falha de Caixa: O saldo central da empresa não possui fundos suficientes para liquidar este vencimento.");
+                return;
+            }
+
+            if(confirm(`Confirmar transferência bancária eletrônica direta para ${funcionarios[index].nome}?`)) {
+                // Deduz valor da verba
+                let novaVerba = verbaAtual - valorLiquido;
+                
+                // Formata de volta para o padrão visual string do sistema
+                financeiro.verba = novaVerba.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                funcionarios[index].status = "Pago";
+
+                // Grava no log geral de auditoria como despesa administrativa de RH
+                var cryptoHash = "PAY-" + Math.random().toString(36).substring(2, 9).toUpperCase();
+                var dataStr = new Date().toLocaleDateString('pt-BR') + " " + new Date().toLocaleTimeString('pt-BR').substring(0,5);
+                historicoLogs.unshift({
+                    hash: cryptoHash, data: dataStr, produto: "Folha Pagamento: " + funcionarios[index].nome, tipo: "Saída", qtd: 1, user: "SISTEMA RH"
+                });
+
+                localStorage.setItem("quantum_db_staff", JSON.stringify(funcionarios));
+                localStorage.setItem("quantum_db_fin", JSON.stringify(financeiro));
+                localStorage.setItem("quantum_db_hist", JSON.stringify(historicoLogs));
+
+                renderizarPayroll();
+                renderizarHistoricoLogs();
+                atualizarContadoresKPIs();
+            }
+        }
+
+        // Renderizador de Auditoria Interna Ledger Logs
+        function renderizarHistoricoLogs() {
+            var tbodyHist = document.getElementById("history-rows");
+            tbodyHist.innerHTML = "";
+
+            historicoLogs.forEach(function(log) {
+                var tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><span style="font-family: monospace; font-size: 0.8rem; background: #e2e8f0; padding: 2px 6px; border-radius:4px;">${log.hash}</span></td>
+                    <td>${log.data}</td>
+                    <td>${log.produto}</td>
+                    <td style="color: ${log.tipo === 'Entrada' ? 'var(--success)' : 'var(--danger)'}; font-weight: bold;">${log.tipo}</td>
+                    <td><strong>${log.qtd} un</strong></td>
+                    <td><span style="font-size:0.85rem; text-transform: uppercase;">${log.user}</span></td>
+                `;
+                tbodyHist.appendChild(tr);
+            });
+        }
+
+        // Sincronização e Triggers de Atualização das KPIs
+        function atualizarContadoresKPIs() {
+            let b = 0, z = 0;
+            produtos.forEach(function(p) {
+                if(p.qtd === 0) z++;
+                else if(p.qtd <= p.min) b++;
+            });
+            document.getElementById("val-alerta").innerText = b;
+            document.getElementById("val-ruptura").innerText = z;
+            document.getElementById("val-lucro").innerText = "R$ " + financeiro.lucro;
+            document.getElementById("val-verba").innerText = "R$ " + financeiro.verba;
+        }
+
+        function editarDadoFinanceiro(tipo) {
+            if(currentRole !== 'gerente') return;
+            var valor = prompt("Definir novo balanço de ativos monetários:", tipo === 'lucro' ? financeiro.lucro : financeiro.verba);
+            if(valor) {
+                if(tipo === 'lucro') financeiro.lucro = valor;
+                if(tipo === 'verba') financeiro.verba = valor;
+                localStorage.setItem("quantum_db_fin", JSON.stringify(financeiro));
+                atualizarContadoresKPIs();
+            }
+        }
+
+        function alterarEstoqueManual(index) {
+            if(currentRole !== 'gerente') return;
+            var prod = produtos[index];
+            var nQtd = prompt(`Reajuste físico de inventário de [${prod.nome}]:`, prod.qtd);
+            var nMin = prompt(`Definir novo nível crítico de segurança para [${prod.nome}]:`, prod.min);
+
+            if(nQtd !== null) produtos[index].qtd = parseInt(nQtd) || 0;
+            if(nMin !== null) produtos[index].min = parseInt(nMin) || 0;
+
+            salvarMemoriaLocal();
+            renderizarTabela();
+            atualizarContadoresKPIs();
+        }
+
+        function cadastrarProduto() {
+            var sku = document.getElementById("new-sku").value.trim();
+            var nome = document.getElementById("new-name").value.trim();
+            var cat = document.getElementById("new-cat").value;
+            var forn = document.getElementById("new-forn").value.trim() || "Fornecedor Anonimizado";
+            var qtd = parseInt(document.getElementById("new-qtd").value) || 0;
+            var min = parseInt(document.getElementById("new-min").value) || 0;
+
+            if(!sku || !nome) {
+                alert("Falha na gravação: O código SKU e a descrição técnica são campos obrigatórios.");
+                return;
+            }
+
+            produtos.push({ sku: sku, nome: nome, cat: cat, fornecedor: forn, qtd: qtd, min: min });
+            salvarMemoriaLocal();
+            
+            document.getElementById("new-sku").value = "";
+            document.getElementById("new-name").value = "";
+
+            renderizarTabela();
+            atualizarContadoresKPIs();
+        }
+
+        function registrarMovimentacao() {
+            var idx = document.getElementById("mov-produto").value;
+            var tipo = document.getElementById("mov-tipo").value;
+            var qtd = parseInt(document.getElementById("mov-qtd").value) || 0;
+            var prod = produtos[idx];
+
+            if(tipo === "Saída" && prod.qtd < qtd) {
+                alert("Operação Abortada: Quebra de consistência. Estoque atual não possui lastro físico suficiente.");
+                return;
+            }
+
+            if(tipo === "Entrada") produtos[idx].qtd += qtd;
+            else produtos[idx].qtd -= qtd;
+
+            var dataStr = new Date().toLocaleDateString('pt-BR') + " " + new Date().toLocaleTimeString('pt-BR').substring(0,5);
+            var cryptoHash = "TX-" + Math.random().toString(36).substring(2, 9).toUpperCase();
+
+            historicoLogs.unshift({
+                hash: cryptoHash, data: dataStr, produto: prod.nome, tipo: tipo, qtd: qtd, user: currentUser
+            });
+
+            localStorage.setItem("quantum_db_hist", JSON.stringify(historicoLogs));
+            salvarMemoriaLocal();
+            renderizarTabela();
+            renderizarHistoricoLogs();
+            atualizarContadoresKPIs();
+        }
+
+        function salvarMemoriaLocal() {
+            localStorage.setItem("quantum_db_prod", JSON.stringify(produtos));
+        }
+
+        function filtrarTabela() {
+            var val = document.getElementById("search-input").value.toLowerCase();
+            var catSel = document.getElementById("category-filter").value.toLowerCase();
+            var items = document.getElementsByClassName("inventory-item");
+
+            for(var i=0; i<items.length; i++) {
+                var text = items[i].innerText.toLowerCase();
+                var cat = items[i].getElementsByClassName("prod-cat")[0].innerText.toLowerCase();
+                items[i].style.display = (text.includes(val) && (catSel === "" || cat.includes(catSel))) ? "" : "none";
+            }
+        }
+
+        function filtrarFaltas() {
+            var items = document.getElementsByClassName("inventory-item");
+            for(var i=0; i<items.length; i++) {
+                var text = items[i].innerText;
+                items[i].style.display = (text.includes("REPOSIÇÃO") || text.includes("CRÍTICO")) ? "" : "none";
+            }
+        }
+
+        function exportarCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,SKU,Produto,Setor,Fornecedor,Quantidade,Minimo\n";
+            produtos.forEach(function(p) {
+                csvContent += `${p.sku},${p.nome},${p.cat},${p.fornecedor},${p.qtd},${p.min}\n`;
+            });
+            var encodedUri = encodeURI(csvContent);
+            var link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "quantum_database_export.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function baixarRelatorio() {
+            let r = "==================================================\n";
+            r += "   ORDEM DE FORNECIMENTO INTERNO - QUANTUM CORP   \n";
+            r += "==================================================\n\n";
+            produtos.forEach(function(p) {
+                if(p.qtd <= p.min) {
+                    r += `ORDEM REPOSIÇÃO -> ATIVO: ${p.nome}\n`;
+                    r += `FORNECEDOR DESTINO: [ ${p.fornecedor} ]\n`;
+                    r += `SALDO ATUAL: ${p.qtd} un | SAFETY STOCK MÍNIMO: ${p.min} un\n`;
+                    r += `--------------------------------------------------\n`;
+                }
+            });
+            var blob = new Blob([r], { type: "text/plain;charset=utf-8" });
+            var link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Ordem_Compra_Quantum.txt";
+            link.click();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById(tabId).getElementById || document.getElementById(tabId).classList.add('active');
+        }
+
+        function limparBancoTotal() {
+            if(confirm("ATENÇÃO MASTER: Esta operação irá expurgar permanentemente todos os dados. Continuar?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        function resetFactoryPadrão() {
+            if(confirm("Deseja restaurar as cargas e produtos iniciais de fábrica?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>s
